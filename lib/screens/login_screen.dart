@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'main_shell.dart';
 import 'forgot_password_screen.dart';
+import 'register_screen.dart';
 import '../services/api_service.dart';
 import 'widgets/ui_components.dart';
 
@@ -138,6 +139,20 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: const Text(
                           'Forgot Password?',
                           style: TextStyle(color: kPrimary, fontSize: 22),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Center(
+                      child: InkWell(
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(builder: (_) => const RegisterScreen()),
+                          );
+                        },
+                        child: const Text(
+                          'Create new account',
+                          style: TextStyle(color: kPrimary, fontSize: 20, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),

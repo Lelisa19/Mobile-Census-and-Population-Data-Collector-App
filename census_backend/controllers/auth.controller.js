@@ -19,7 +19,16 @@ function signToken(user) {
 async function ensureDemoUser() {
   const email = 'enumerator@census.gov.et';
   const existing = await User.findOne({ email });
-  if (existing) return existing;
+  if (existing) {
+    // In local/dev runs, keep demo credentials predictable.
+    if (process.env.NODE_ENV !== 'production') {
+      existing.password = 'password123';
+      existing.passwordResetToken = undefined;
+      existing.passwordResetExpires = undefined;
+      await existing.save();
+    }
+    return existing;
+  }
 
   const user = await User.create({
     fullName: 'Abebe Kebede',
@@ -125,6 +134,61 @@ async function login(req, res, next) {
   }
 }
 
+async function register(req, res, next) {
+  try {
+    const { fullName, employeeId, email, password, role } = req.body;
+    if (!fullName || !employeeId || !email || !password) {
+      const err = new Error('Full name, employee ID, email, and password are required');
+      err.statusCode = 400;
+      throw err;
+    }
+    if (String(password).length < 6) {
+      const err = new Error('Password must be at least 6 characters');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const normalizedEmail = String(email).toLowerCase().trim();
+    const normalizedEmployeeId = String(employeeId).trim();
+
+    const existingByEmail = await User.findOne({ email: normalizedEmail });
+    if (existingByEmail) {
+      const err = new Error('Email is already registered');
+      err.statusCode = 409;
+      throw err;
+    }
+
+    const existingByEmployeeId = await User.findOne({ employeeId: normalizedEmployeeId });
+    if (existingByEmployeeId) {
+      const err = new Error('Employee ID is already registered');
+      err.statusCode = 409;
+      throw err;
+    }
+
+    const user = await User.create({
+      fullName: String(fullName).trim(),
+      employeeId: normalizedEmployeeId,
+      email: normalizedEmail,
+      password: String(password),
+      role: role ? String(role).trim() : 'Field Enumerator',
+    });
+
+    const token = signToken(user);
+    return res.status(201).json({
+      token,
+      user: {
+        id: user._id,
+        fullName: user.fullName,
+        role: user.role,
+        email: user.email,
+        employeeId: user.employeeId,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 async function forgotPassword(req, res, next) {
   try {
     const { email } = req.body;
@@ -201,6 +265,7 @@ async function resetPassword(req, res, next) {
 }
 
 module.exports = {
+  register,
   login,
   forgotPassword,
   resetPassword,
