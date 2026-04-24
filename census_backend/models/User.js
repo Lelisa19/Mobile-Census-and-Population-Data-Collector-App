@@ -1,10 +1,12 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const { v4: uuidv4 } = require('uuid');
 
 const userSchema = new mongoose.Schema(
   {
+    userId: { type: String, default: uuidv4, required: true, unique: true },
     fullName: { type: String, required: true, trim: true },
-    role: { type: String, default: 'Field Enumerator' },
+    role: { type: String, enum: ['Admin', 'Supervisor', 'Field Enumerator'], default: 'Field Enumerator' },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password: { type: String, required: true, minlength: 6 },
     employeeId: { type: String, required: true, unique: true, trim: true },
@@ -17,9 +19,10 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-userSchema.pre('save', async function hashPassword() {
-  if (!this.isModified('password')) return;
+userSchema.pre('save', async function hashPassword(next) {
+  if (!this.isModified('password')) return next();
   this.password = await bcrypt.hash(this.password, 10);
+  next();
 });
 
 userSchema.methods.comparePassword = function comparePassword(rawPassword) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 
 import 'add_members_screen.dart';
 import '../services/api_service.dart';
@@ -32,6 +33,8 @@ class _HouseholdRegistrationScreenState extends State<HouseholdRegistrationScree
     super.initState();
     if (_isEdit) {
       _loadHousehold();
+    } else {
+      householdIdController.text = const Uuid().v4();
     }
   }
 

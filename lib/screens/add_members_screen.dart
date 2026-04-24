@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 
 import '../services/api_service.dart';
 import 'widgets/ui_components.dart';
@@ -14,15 +15,18 @@ class AddMembersScreen extends StatefulWidget {
 
 class _AddMembersScreenState extends State<AddMembersScreen> {
   final fullNameController = TextEditingController();
+  final relationController = TextEditingController();
   final ageController = TextEditingController();
   final genderController = TextEditingController();
   final educationController = TextEditingController();
   final employmentController = TextEditingController();
   bool _saving = false;
+  int _memberCount = 1;
 
   @override
   void dispose() {
     fullNameController.dispose();
+    relationController.dispose();
     ageController.dispose();
     genderController.dispose();
     educationController.dispose();
@@ -31,14 +35,36 @@ class _AddMembersScreenState extends State<AddMembersScreen> {
   }
 
   Future<void> _addMember() async {
+    final name = fullNameController.text.trim();
+    final relation = relationController.text.trim().isEmpty ? 'Head' : relationController.text.trim();
+    final ageStr = ageController.text.trim();
+    final gender = genderController.text.trim();
+    
+    if (name.isEmpty || ageStr.isEmpty || gender.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please fill all required fields strictly.')),
+      );
+      return;
+    }
+
+    final age = int.tryParse(ageStr);
+    if (age == null || age < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Age must be a valid positive number.')),
+      );
+      return;
+    }
+
     setState(() => _saving = true);
     try {
       await ApiService.instance.addMember(
         householdMongoId: widget.householdMongoId,
         payload: {
-          'fullName': fullNameController.text.trim(),
-          'age': int.tryParse(ageController.text.trim()) ?? 0,
-          'gender': genderController.text.trim(),
+          'memberId': const Uuid().v4(),
+          'fullName': name,
+          'relationToHead': relation,
+          'age': age,
+          'gender': gender,
           'educationLevel': educationController.text.trim(),
           'employmentStatus': employmentController.text.trim(),
         },
@@ -48,10 +74,14 @@ class _AddMembersScreenState extends State<AddMembersScreen> {
         const SnackBar(content: Text('Member added successfully')),
       );
       fullNameController.clear();
+      relationController.clear();
       ageController.clear();
       genderController.clear();
       educationController.clear();
       employmentController.clear();
+      setState(() {
+        _memberCount++;
+      });
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -80,11 +110,15 @@ class _AddMembersScreenState extends State<AddMembersScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 20, 14, 20),
         children: [
-          const Text('Member 1', style: TextStyle(fontSize: 33, fontWeight: FontWeight.w600)),
+          Text('Member $_memberCount', style: const TextStyle(fontSize: 33, fontWeight: FontWeight.w600)),
           const SizedBox(height: 18),
           const FieldLabel('Full Name *'),
           const SizedBox(height: 8),
           StyledTextField(controller: fullNameController, hintText: 'e.g., Sara Tesfaye'),
+          const SizedBox(height: 14),
+          const FieldLabel('Relation to Head *'),
+          const SizedBox(height: 8),
+          StyledTextField(controller: relationController, hintText: 'e.g., Head, Spouse, Child, Other'),
           const SizedBox(height: 14),
           const FieldLabel('Age *'),
           const SizedBox(height: 8),

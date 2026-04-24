@@ -21,4 +21,22 @@ function requireAuth(req, _res, next) {
   }
 }
 
-module.exports = { requireAuth };
+function requireRole(allowedRoles) {
+  return (req, res, next) => {
+    if (!req.user || !req.user.role) {
+      const err = new Error('Unauthorized');
+      err.statusCode = 401;
+      return next(err);
+    }
+    
+    if (!allowedRoles.includes(req.user.role)) {
+      const err = new Error('Forbidden: Insufficient privileges');
+      err.statusCode = 403;
+      return next(err);
+    }
+    
+    next();
+  };
+}
+
+module.exports = { requireAuth, requireRole };

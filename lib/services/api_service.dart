@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
-import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_sqlcipher/sqflite.dart';
 
 class ApiService {
   ApiService._();
@@ -31,6 +31,7 @@ class ApiService {
     final dbPath = await getDatabasesPath();
     _db = await openDatabase(
       p.join(dbPath, 'census_offline.db'),
+      password: 'census_super_secret_encryption_key_2026', // Phase 1: Local DB Encryption
       version: 1,
       onCreate: (db, version) async {
         await db.execute('''
