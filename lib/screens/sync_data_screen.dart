@@ -46,12 +46,18 @@ class _SyncDataScreenState extends State<SyncDataScreen> {
   Future<void> _runSync() async {
     setState(() => _syncing = true);
     try {
-      await ApiService.instance.runSync();
+      final results = await ApiService.instance.runSync();
       await _load();
+      if (!mounted) return;
+      
+      final msg = 'Sync Complete: ${results['created'] ?? 0} created, ${results['updated'] ?? 0} updated';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg), backgroundColor: Colors.green),
+      );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) setState(() => _syncing = false);

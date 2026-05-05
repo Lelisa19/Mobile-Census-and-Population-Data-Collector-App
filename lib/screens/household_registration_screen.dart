@@ -34,7 +34,40 @@ class _HouseholdRegistrationScreenState extends State<HouseholdRegistrationScree
     if (_isEdit) {
       _loadHousehold();
     } else {
-      householdIdController.text = const Uuid().v4();
+      _checkDraft();
+    }
+    _setupDraftListeners();
+  }
+
+  void _setupDraftListeners() {
+    final controllers = [
+      householdIdController,
+      villageController,
+      gpsController,
+      familySizeController,
+      waterSourceController,
+      electricityController,
+      housingTypeController,
+    ];
+    for (final controller in controllers) {
+      controller.addListener(_saveDraft);
+    }
+  }
+
+  Future<void> _checkDraft() async {
+    setState(() => _loading = true);
+    try {
+      // For new records, we don't have an ID yet, but maybe we can check by a temporary ID or just use a default one
+      // However, usually we generate a UUID for new records.
+      final tempId = const Uuid().v4();
+      householdIdController.text = tempId;
+      
+      // Check if there's any draft (in a real app, you might want to resume the last draft)
+      // For now, let's just generate a new ID and if we find a draft with that ID (unlikely) we load it.
+      // Better: let's see if there are ANY drafts and ask the user if they want to resume.
+      // For simplicity in this phase, let's just support saving drafts for now.
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -75,24 +108,21 @@ class _HouseholdRegistrationScreenState extends State<HouseholdRegistrationScree
   Future<void> _submit() async {
     setState(() => _saving = true);
     try {
-      final payload = {
-        'householdId': householdIdController.text.trim(),
-        'villageArea': villageController.text.trim(),
-        'gpsLocation': gpsController.text.trim(),
-        'familySize': int.tryParse(familySizeController.text.trim()) ?? 1,
-        'waterSource': waterSourceController.text.trim(),
-        'electricityAvailability': electricityController.text.trim(),
-        'housingType': housingTypeController.text.trim(),
-      };
+      final payload = _buildPayload();
 
       if (_isEdit) {
         await ApiService.instance.updateHousehold(widget.householdMongoId!, payload);
+        // Clear draft if it was a draft
+        await ApiService.instance.deleteDraft(widget.householdMongoId!);
         if (!mounted) return;
         Navigator.of(context).pop(true);
         return;
       }
 
       final created = await ApiService.instance.createHousehold(payload);
+      // Clear draft if it was a draft
+      await ApiService.instance.deleteDraft(householdIdController.text.trim());
+      
       if (!mounted) return;
       Navigator.of(context).push(
         MaterialPageRoute(
@@ -107,6 +137,24 @@ class _HouseholdRegistrationScreenState extends State<HouseholdRegistrationScree
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Map<String, dynamic> _buildPayload() {
+    return {
+      'householdId': householdIdController.text.trim(),
+      'villageArea': villageController.text.trim(),
+      'gpsLocation': gpsController.text.trim(),
+      'familySize': int.tryParse(familySizeController.text.trim()) ?? 1,
+      'waterSource': waterSourceController.text.trim(),
+      'electricityAvailability': electricityController.text.trim(),
+      'housingType': housingTypeController.text.trim(),
+    };
+  }
+
+  Future<void> _saveDraft() async {
+    final id = _isEdit ? widget.householdMongoId! : householdIdController.text.trim();
+    if (id.isEmpty) return;
+    await ApiService.instance.saveDraft(id, _buildPayload());
   }
 
   @override

@@ -1,0 +1,14 @@
+{
+  "@@locale": "om",
+  "appTitle": "Lakkoofsa Ummataa Biyyaalessaa",
+  "login": "Seeni",
+  "email": "Teessoo Imeeyilii",
+  "password": "Jecha icciitii",
+  "syncData": "Daataa wal-simsiisi",
+  "collectData": "Daataa walitti qabi",
+  "householdRegistration": "Galmee Maatii",
+  "villageArea": "Ganda / Naannoo",
+  "familySize": "Baay'ina Maatii",
+  "save": "Oolchi",
+  "submit": "Ergi"
+}

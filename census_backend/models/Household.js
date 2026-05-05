@@ -25,10 +25,19 @@ const householdSchema = new mongoose.Schema(
     housingType: { type: String, required: true, trim: true },
     members: { type: [memberSchema], default: [] },
     status: { type: String, enum: ['pending', 'synced'], default: 'pending' },
+    version: { type: Number, default: 1 },
+    clientUpdatedAt: { type: Date },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   },
   { timestamps: true }
 );
+
+// Indexes for scale
+householdSchema.index({ householdId: 1 });
+householdSchema.index({ createdBy: 1 });
+householdSchema.index({ status: 1 });
+householdSchema.index({ villageArea: 1 });
+householdSchema.index({ updatedAt: -1 });
 
 // Advanced Data Validation
 householdSchema.pre('validate', function(next) {

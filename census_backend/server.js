@@ -8,6 +8,8 @@ const authRoutes = require('./routes/auth.routes');
 const householdRoutes = require('./routes/household.routes');
 const syncRoutes = require('./routes/sync.routes');
 const profileRoutes = require('./routes/profile.routes');
+const adminRoutes = require('./routes/admin.routes');
+const v1Routes = require('./routes/v1');
 const { notFoundHandler, errorHandler } = require('./middleware/error.middleware');
 
 dotenv.config();
@@ -36,6 +38,10 @@ app.use('/api/auth', authRoutes);
 app.use('/api/households', householdRoutes);
 app.use('/api/sync', syncRoutes);
 app.use('/api/profile', profileRoutes);
+app.use('/api/admin', adminRoutes);
+
+// V1 API
+app.use('/api/v1', v1Routes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
@@ -46,3 +52,5 @@ connectDb().then(() => {
     console.log(`Backend running on port ${port}`);
   });
 });
+
+module.exports = app;

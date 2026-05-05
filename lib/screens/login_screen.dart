@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'main_shell.dart';
+import 'admin_dashboard_screen.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 import '../services/api_service.dart';
@@ -28,14 +29,24 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _login() async {
     setState(() => _isLoading = true);
     try {
-      await ApiService.instance.login(
+      final data = await ApiService.instance.login(
         email: emailController.text.trim(),
         password: passwordController.text,
       );
+      
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const MainShell()),
-      );
+
+      final role = data['user']?['role']?.toString() ?? 'Field Enumerator';
+      
+      if (role == 'Admin' || role == 'Supervisor') {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const AdminDashboardScreen()),
+        );
+      } else {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const MainShell()),
+        );
+      }
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

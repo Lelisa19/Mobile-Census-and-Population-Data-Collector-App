@@ -22,6 +22,7 @@ class StyledTextField extends StatelessWidget {
   final bool obscureText;
   final bool readOnly;
   final TextEditingController? controller;
+  final void Function(String)? onChanged;
 
   const StyledTextField({
     super.key,
@@ -29,6 +30,7 @@ class StyledTextField extends StatelessWidget {
     required this.hintText,
     this.obscureText = false,
     this.readOnly = false,
+    this.onChanged,
   });
 
   @override
@@ -37,6 +39,7 @@ class StyledTextField extends StatelessWidget {
       controller: controller,
       readOnly: readOnly,
       obscureText: obscureText,
+      onChanged: onChanged,
       style: const TextStyle(fontSize: 21),
       decoration: InputDecoration(
         hintText: hintText,
@@ -110,6 +113,7 @@ class DataCard extends StatelessWidget {
   final String area;
   final String members;
   final bool synced;
+  final bool isDraft;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
@@ -119,12 +123,24 @@ class DataCard extends StatelessWidget {
     required this.area,
     required this.members,
     required this.synced,
+    this.isDraft = false,
     this.onEdit,
     this.onDelete,
   });
 
   @override
   Widget build(BuildContext context) {
+    Color statusColor = const Color(0xFFF59E0B);
+    String statusText = 'Pending';
+    
+    if (synced) {
+      statusColor = const Color(0xFF4CAF50);
+      statusText = 'Synced';
+    } else if (isDraft) {
+      statusColor = const Color(0xFF9E9E9E);
+      statusText = 'Draft';
+    }
+
     return Container(
       decoration: cardDecoration(),
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
@@ -137,11 +153,11 @@ class DataCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: synced ? const Color(0xFF4CAF50) : const Color(0xFFF59E0B),
+                  color: statusColor,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  synced ? 'Synced' : 'Pending',
+                  statusText,
                   style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
                 ),
               ),

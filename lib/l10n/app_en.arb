@@ -1,0 +1,17 @@
+{
+  "@@locale": "en",
+  "appTitle": "National Census",
+  "@appTitle": {
+    "description": "The title of the application"
+  },
+  "login": "Login",
+  "email": "Email Address",
+  "password": "Password",
+  "syncData": "Sync Data",
+  "collectData": "Collect Data",
+  "householdRegistration": "Household Registration",
+  "villageArea": "Village / Area",
+  "familySize": "Family Size",
+  "save": "Save",
+  "submit": "Submit"
+}

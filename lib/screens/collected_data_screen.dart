@@ -70,6 +70,7 @@ class _CollectedDataScreenState extends State<CollectedDataScreen> {
                 area: record['villageArea']?.toString() ?? '-',
                 members: '${record['membersCount'] ?? 0} members',
                 synced: (record['status']?.toString() ?? 'pending') == 'synced',
+                isDraft: record['isDraft'] == true,
                 onEdit: () async {
                   final changed = await Navigator.of(context).push<bool>(
                     MaterialPageRoute(

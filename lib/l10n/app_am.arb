@@ -1,0 +1,14 @@
+{
+  "@@locale": "am",
+  "appTitle": "ብሔራዊ የሕዝብ ቆጠራ",
+  "login": "ይግቡ",
+  "email": "የኢሜይል አድራሻ",
+  "password": "የይለፍ ቃል",
+  "syncData": "መረጃን ያመሳስሉ",
+  "collectData": "መረጃ ይሰብስቡ",
+  "householdRegistration": "የቤተሰብ ምዝገባ",
+  "villageArea": "መንደር / አካባቢ",
+  "familySize": "የቤተሰብ ብዛት",
+  "save": "ያስቀምጡ",
+  "submit": "ያስገቡ"
+}

@@ -19,6 +19,20 @@ function signToken(user) {
 async function ensureDemoUser() {
   const email = 'enumerator@census.gov.et';
   const existing = await User.findOne({ email });
+  
+  // Create Admin if not exists
+  const adminEmail = 'admin@census.gov.et';
+  const existingAdmin = await User.findOne({ email: adminEmail });
+  if (!existingAdmin) {
+    await User.create({
+      fullName: 'Super Admin',
+      role: 'Admin',
+      email: adminEmail,
+      password: 'adminpassword',
+      employeeId: 'ADM-001',
+    });
+  }
+
   if (existing) {
     // In local/dev runs, keep demo credentials predictable.
     if (process.env.NODE_ENV !== 'production') {

@@ -13,11 +13,18 @@ const userSchema = new mongoose.Schema(
     phone: { type: String, default: '+251 91 123 4567' },
     assignedDistrict: { type: String, default: 'Zone 3-A, Addis Ababa' },
     coverageArea: { type: String, default: 'Bole, Merkato, Piazza Subcities' },
+    lastActive: { type: Date, default: Date.now },
     passwordResetToken: { type: String, select: false },
     passwordResetExpires: { type: Date, select: false },
   },
   { timestamps: true }
 );
+
+// Indexes for scale
+userSchema.index({ email: 1 });
+userSchema.index({ employeeId: 1 });
+userSchema.index({ role: 1 });
+userSchema.index({ lastActive: -1 });
 
 userSchema.pre('save', async function hashPassword(next) {
   if (!this.isModified('password')) return next();

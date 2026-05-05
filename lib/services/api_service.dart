@@ -32,7 +32,7 @@ class ApiService {
     _db = await openDatabase(
       p.join(dbPath, 'census_offline.db'),
       password: 'census_super_secret_encryption_key_2026', // Phase 1: Local DB Encryption
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE kv (
@@ -61,9 +61,17 @@ class ApiService {
             housingType TEXT,
             membersCount INTEGER NOT NULL DEFAULT 0,
             status TEXT NOT NULL,
+            version INTEGER NOT NULL DEFAULT 1,
+            isDraft INTEGER NOT NULL DEFAULT 0,
             updatedAt INTEGER NOT NULL
           )
         ''');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute('ALTER TABLE households ADD COLUMN version INTEGER NOT NULL DEFAULT 1');
+          await db.execute('ALTER TABLE households ADD COLUMN isDraft INTEGER NOT NULL DEFAULT 0');
+        }
       },
     );
   }
@@ -340,15 +348,59 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> runSync() async {
-    await _ensureSessionLoaded();
-    final data = await _post('/api/sync/run', {});
-    await _db!.update(
+    return syncStatic();
+  }
+
+  static Future<Map<String, dynamic>> syncStatic() async {
+    final instance = ApiService.instance;
+    await instance._ensureSessionLoaded();
+
+    if (!instance.isAuthenticated) {
+      return {'message': 'Not authenticated', 'syncedCount': 0};
+    }
+
+    // 1. Get all pending households (non-synced and not drafts)
+    await instance._ensureDb();
+    final db = instance._db!;
+    final rows = await db.query(
       'households',
-      {'status': 'synced', 'updatedAt': DateTime.now().millisecondsSinceEpoch},
-      where: 'status != ?',
-      whereArgs: ['synced'],
+      where: 'status != ? AND isDraft = ?',
+      whereArgs: ['synced', 0],
     );
-    return data;
+
+    if (rows.isEmpty) {
+      return {'message': 'No pending records to sync', 'syncedCount': 0};
+    }
+
+    // 2. Prepare payload
+    final householdsToSync = rows.map((row) {
+      final data = instance._householdRowToRecord(row);
+      return {
+        ...data,
+        'version': row['version'] ?? 1,
+      };
+    }).toList();
+
+    // 3. Send to server
+    try {
+      final response = await instance._post('/api/sync/run', {'households': householdsToSync});
+
+      // 4. Update local status to synced on success
+      final batch = db.batch();
+      for (final row in rows) {
+        batch.update(
+          'households',
+          {'status': 'synced', 'updatedAt': DateTime.now().millisecondsSinceEpoch},
+          where: 'id = ?',
+          whereArgs: [row['id']],
+        );
+      }
+      await batch.commit(noResult: true);
+
+      return response;
+    } catch (e) {
+      rethrow;
+    }
   }
 
   Future<Map<String, dynamic>> fetchProfile() async {
@@ -574,12 +626,24 @@ class ApiService {
     required String id,
     required Map<String, dynamic> payload,
     required String status,
+    bool isDraft = false,
   }) async {
     await _ensureDb();
     final existing = await _db!.query('households', where: 'id = ?', whereArgs: [id], limit: 1);
-    final currentMembers = existing.isNotEmpty
-        ? int.tryParse((existing.first['membersCount'] ?? 0).toString()) ?? 0
-        : 0;
+    
+    int currentMembers = 0;
+    int currentVersion = 1;
+    
+    if (existing.isNotEmpty) {
+      currentMembers = int.tryParse((existing.first['membersCount'] ?? 0).toString()) ?? 0;
+      currentVersion = int.tryParse((existing.first['version'] ?? 1).toString()) ?? 1;
+      
+      // If we are updating an existing record (not a draft), increment version
+      if (!isDraft && status != 'synced') {
+        currentVersion++;
+      }
+    }
+
     await _db!.insert(
       'households',
       {
@@ -593,10 +657,55 @@ class ApiService {
         'housingType': (payload['housingType'] ?? '').toString(),
         'membersCount': currentMembers,
         'status': status,
+        'version': currentVersion,
+        'isDraft': isDraft ? 1 : 0,
         'updatedAt': DateTime.now().millisecondsSinceEpoch,
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
+  }
+
+  Future<void> saveDraft(String id, Map<String, dynamic> payload) async {
+    await _upsertHouseholdFromPayload(id: id, payload: payload, status: 'pending', isDraft: true);
+  }
+
+  Future<void> deleteDraft(String id) async {
+    await _ensureDb();
+    await _db!.delete('households', where: 'id = ? AND isDraft = ?', whereArgs: [id, 1]);
+  }
+
+  // --- Admin / Supervisor Methods ---
+
+  Future<Map<String, dynamic>> fetchAdminStats() async {
+    return _get('/api/admin/stats');
+  }
+
+  Future<List<Map<String, dynamic>>> fetchEnumerators() async {
+    final data = await _get('/api/admin/enumerators');
+    if (data is List) {
+      return List<Map<String, dynamic>>.from(data);
+    }
+    if (data['data'] is List) {
+      return List<Map<String, dynamic>>.from(data['data']);
+    }
+    // Backend returns the array directly or wrapped in 'data'
+    return (data as List? ?? []).cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> fetchMonitoring() async {
+    return _get('/api/admin/monitoring');
+  }
+
+  Future<void> updateEnumeratorAssignment({
+    required String userId,
+    required String assignedDistrict,
+    required String coverageArea,
+  }) async {
+    await _patch('/api/admin/assignment', {
+      'userId': userId,
+      'assignedDistrict': assignedDistrict,
+      'coverageArea': coverageArea,
+    });
   }
 
   Map<String, dynamic> _householdRowToRecord(Map<String, Object?> row) {
@@ -612,6 +721,8 @@ class ApiService {
       'housingType': row['housingType'],
       'membersCount': row['membersCount'] ?? 0,
       'status': row['status'] ?? 'pending',
+      'version': row['version'] ?? 1,
+      'isDraft': (row['isDraft'] ?? 0) == 1,
     };
   }
 }
